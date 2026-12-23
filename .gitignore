@@ -1,0 +1,27 @@
+node_modules/
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.idea/
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+desktop.ini
+screenshots/
+codex-clipboard-*.png
+Screenshot*.png
+Снимок экрана*.png
+*.tmp
+*.pem
+*.key
+*.db*
+*.sqlite*
+backups/
+*.log
+token.txt
