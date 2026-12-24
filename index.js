@@ -71,7 +71,7 @@ const on = (event, fn) =>
   client.on(event, (...args) =>
     Promise.resolve()
       .then(() => fn(...args))
-      .catch((e) => console.error(event, e.code, e.message)),
+      .catch((e) => console.error(event, e?.code || "APP", e?.message || e)),
   );
 async function init(g) {
   const c = config(g.id);

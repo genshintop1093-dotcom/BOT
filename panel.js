@@ -560,10 +560,21 @@ export async function setup(ctx, op, k, id) {
   if (op === "voiceType") {
     check(senior(i.member, c));
     c.personalVoiceType = c.personalVoiceType === 13 ? 2 : 13;
+    put(g.id, "config", "0", c);
+    return reply(
+      "Тип новых личных ГС: " +
+        (c.personalVoiceType === 13 ? "Сцена" : "Голос"),
+    );
   }
   if (op === "toggleRecruitment") {
     check(senior(i.member, c));
     c.recruitmentOpen = !c.recruitmentOpen;
+    put(g.id, "config", "0", c);
+    if (c.post)
+      await g.channels.cache
+        .get(c.post.channel)
+        ?.messages.edit(c.post.id, landing(c));
+    return reply(c.recruitmentOpen ? "Набор открыт." : "Набор закрыт.");
   }
   if (op === "publishVacation") {
     check(senior(i.member, c));
