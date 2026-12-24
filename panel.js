@@ -24,6 +24,7 @@ import { eventForm } from "./events.js";
 import { rules } from "./moderation.js";
 const keys = {
   inbox: "Канал подачи заявок",
+  personalVoiceCreator: "Канал создания личного ГС",
   log_applications: "Канал логов заявок",
   announce: "Канал сборов",
   hello: "Канал приветствия",
@@ -85,12 +86,18 @@ const channelModules = {
   log_all: "logs",
   log_applications: "tickets",
   inbox: "tickets",
+  personalVoiceCreator: "settings",
   announce: "events",
   hello: "settings",
   place: "roles",
 };
 function usable(ch, m, k) {
-  if (!ch || !(k === "inbox" ? [0] : [0, 2, 5, 13]).includes(ch.type))
+  if (
+    !ch ||
+    !(
+      k === "inbox" ? [0] : k === "personalVoiceCreator" ? [2] : [0, 2, 5, 13]
+    ).includes(ch.type)
+  )
     return false;
   const needed = ["ViewChannel", "SendMessages", "EmbedLinks"];
   if (k === "inbox")
@@ -203,7 +210,7 @@ function permitted(m, c, s) {
 export function panel({ g, i, c }, s) {
   if (!s)
     return card(
-      "Stalzone • Управление",
+      "Гнев Монолита • Управление",
       "Выберите раздел. Настройки действуют сразу.",
       [select("section", "Раздел", modules)],
     );
@@ -335,6 +342,9 @@ export function panel({ g, i, c }, s) {
     setting("hello");
     setting("start");
     rows.push(
+      row(btn("channels:personalVoiceCreator", keys.personalVoiceCreator, 1)),
+    );
+    rows.push(
       row(
         btn("form:welcome", "Приветствие"),
         btn("rights", "Доступ к модулям"),
@@ -391,7 +401,7 @@ export function show({ i, c, g }, op, k, id) {
     );
   }
   check(permitted(i.member, c, sections[k]));
-  return modal(i, "save:" + k, "Настройка • Stalzone", fields[k](c));
+  return modal(i, "save:" + k, "Настройка • Гнев Монолита", fields[k](c));
 }
 
 function checkAssignable(g, c, m, id) {

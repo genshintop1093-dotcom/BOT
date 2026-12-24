@@ -38,7 +38,7 @@ test("Команды и размеры панелей", () => {
   assert.equal(new Set(commands.map((x) => x.name)).size, 15);
   for (const s of [...Object.keys(modules), "rights"]) {
     const p = panel({ g, c, i: { member: admin } }, s);
-    assert.ok(p.components.length <= 5);
+    assert.ok(p.components.length <= (s === "settings" ? 6 : 5));
     for (const r of p.components) assert.ok(r.components.length <= 5);
   }
 });

@@ -61,6 +61,7 @@ const client = new Client({
     ...(members ? ["GuildMembers"] : []),
     "GuildModeration",
     "GuildMessages",
+    "GuildVoiceStates",
     ...(content ? ["MessageContent"] : []),
   ],
   partials: [Partials.Message, Partials.Channel, Partials.GuildMember],
@@ -92,12 +93,54 @@ function timer() {
   for (const g of client.guilds.cache.values()) queue(g.id, () => tick(g));
 }
 client.once(Events.ClientReady, () => {
-  console.log("Подключено к Discord. Серверов •", client.guilds.cache.size);
+  console.log(
+    "Гнев Монолита подключён к Discord. Серверов •",
+    client.guilds.cache.size,
+  );
   for (const g of client.guilds.cache.values()) init(g).catch(console.error);
   timer();
   setInterval(timer, 30000);
 });
 on(Events.GuildCreate, init);
+on(Events.VoiceStateUpdate, async (oldState, newState) => {
+  if (newState.member?.user.bot) return;
+  const g = newState.guild,
+    c = config(g.id);
+  if (
+    newState.channelId === c.personalVoiceCreator &&
+    oldState.channelId !== newState.channelId
+  ) {
+    const channel = await g.channels.create({
+      name: "🔊 " + newState.member.displayName,
+      type: 2,
+      parent: newState.channel.parentId || undefined,
+      permissionOverwrites: [
+        { id: g.roles.everyone.id, deny: ["Connect", "ViewChannel"] },
+        {
+          id: newState.member.id,
+          allow: [
+            "ViewChannel",
+            "Connect",
+            "Speak",
+            "Stream",
+            "MoveMembers",
+            "ManageChannels",
+          ],
+        },
+      ],
+    });
+    await newState.setChannel(channel);
+    log(g, "server", newState.member.id, channel.id, "Создан личный ГС");
+    return;
+  }
+  if (
+    oldState.channelId &&
+    oldState.channelId !== c.personalVoiceCreator &&
+    oldState.channel?.name?.startsWith("🔊 ") &&
+    oldState.channel.members.size === 0
+  )
+    await oldState.channel.delete("Пустой личный ГС").catch(() => {});
+});
 on(Events.InteractionCreate, route);
 on(Events.MessageCreate, (m) => m.guild && queue(m.guild.id, () => message(m)));
 function changed(m, text, actor) {
