@@ -3,7 +3,6 @@ import {
   put,
   list,
   check,
-  safe,
   can,
   root,
   senior,
@@ -156,6 +155,7 @@ export async function submit({ i, g, c, u, values, reply }, kind, id) {
     author: u,
     status: "Открыт",
     time: Date.now(),
+    answersRaw: a,
     answers: q.map((x, j) => "**" + x + "**\n" + (a[j] || "—")).join("\n"),
   };
   try {
@@ -277,44 +277,26 @@ export async function ticket({ i, g, u, c, reply }, op) {
       close: "Закрыт",
     }[op];
     if (op === "accept" && t.kind === "join") {
-      const id = c.acceptedRole?.[0];
-      check(id, "Сначала выберите роль в /panel → Тикеты → Роль после приёма.");
-      const role = safe(g, c, id);
-      const applicant = await g.members.fetch({ user: t.author, force: true });
-      if (!applicant.roles.cache.has(id)) {
+      const applicant = g.members.fetch
+        ? await g.members.fetch({ user: t.author, force: true })
+        : g.members.cache.get(t.author);
+      check(applicant, "Участник заявки не найден на сервере.");
+      const nickname = String(t.answersRaw?.[0] || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 32);
+      if (nickname) {
         try {
-          await applicant.roles.add(
-            role,
-            "Приём по заявке #" + t.num + " • " + u,
+          await applicant.setNickname(
+            nickname,
+            "Игровой ник из заявки #" + t.num + " • " + u,
           );
+          note += " • ник " + nickname;
         } catch (err) {
-          log(
-            g,
-            "tickets",
-            u,
-            ch.id,
-            "Не удалось выдать роль " +
-              id +
-              " по заявке #" +
-              t.num +
-              " • " +
-              (err.code || "Discord"),
-          );
-          check(
-            false,
-            "Не удалось выдать роль. Заявка открыта. Проверьте право управления ролями и положение роли бота.",
-          );
+          log(g, "settings", u, t.author, "Не удалось установить игровой ник • " + (err.message || err.code || "Discord"));
+          note += " • ник не изменён (нет права)";
         }
-        log(
-          g,
-          "roles",
-          u,
-          t.author,
-          "Выдана роль " + role.name + " по заявке #" + t.num,
-        );
       }
-      note += " • роль <@&" + id + ">";
-      t.acceptedRole = id;
     }
   }
   await ch.messages.edit(t.msg, display(t));

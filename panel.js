@@ -32,7 +32,6 @@ const keys = {
   announce: "Канал сборов",
   hello: "Канал приветствия",
   start: "Стартовая роль",
-  acceptedRole: "Роль после приёма",
   main: "Высшая администрация",
   reviewRoles: "Кто рассматривает • роли",
   adminRoles: "Администраторы",
@@ -109,8 +108,8 @@ export function rolePage(g, c, k, page = 0) {
         type: 3,
         custom_id: "rolepage:" + k + ":" + page,
         placeholder: "Выбрать роли • " + (page + 1) + " из " + pages,
-        min_values: k === "acceptedRole" ? 1 : 0,
-        max_values: ["start", "acceptedRole"].includes(k)
+        min_values: 0,
+        max_values: ["start"].includes(k)
           ? 1
           : Math.min(10, slice.length),
         options: slice.map((r) => ({
@@ -303,13 +302,7 @@ export function panel({ g, i, c }, s) {
       components: [row(btn("personal", "Мои показатели"))],
     };
   if (s === "tickets") {
-    info.push(
-      keys.acceptedRole +
-        " • " +
-        (c.acceptedRole?.length
-          ? "<@&" + c.acceptedRole[0] + ">"
-          : "выберите перед одобрением"),
-    );
+    info.push("После одобрения игровой ник из первого поля анкеты устанавливается как ник участника.");
     const destination = c.log_applications ?? c.log_all ?? c.log_tickets;
     info.push(
       keys.inbox + " • " + (c.inbox ? "<#" + c.inbox + ">" : "не выбран"),
@@ -340,7 +333,6 @@ export function panel({ g, i, c }, s) {
       rows.push(
         row(
           btn("form:enterTicket", "Войти в открытый тикет"),
-          btn("rolesList:acceptedRole", keys.acceptedRole, 3),
           btn(
             "toggleRecruitment",
             c.recruitmentOpen ? "Закрыть набор" : "Открыть набор",
@@ -668,27 +660,27 @@ export async function setup(ctx, op, k, id) {
   }
   if (["choose", "rolesList", "rolepage"].includes(op)) {
     check(
-      ["adminRoles", "main", "reviewRoles", "start", "acceptedRole"].includes(
+      ["adminRoles", "main", "reviewRoles", "start"].includes(
         k,
       ) || String(k || "").startsWith("access_"),
     );
     check(
       root(i.member) ||
-        (["reviewRoles", "acceptedRole"].includes(k) && senior(i.member, c)) ||
+        (k === "reviewRoles" && senior(i.member, c)) ||
         (k === "start" && can(i.member, c, "settings")),
     );
     if (op !== "rolepage") return reply(rolePage(g, c, k, Number(id || 0)));
     const visible = i.message.components[0].components[0].options.map(
       (o) => o.value,
     );
-    const previous = ["start", "acceptedRole"].includes(k)
+    const previous = ["start"].includes(k)
       ? []
       : (c[k] || []).filter(
           (r) => !visible.includes(r) && g.roles.cache.has(r),
         );
     const chosen = [...new Set([...previous, ...i.values])];
     check(
-      chosen.length <= (["start", "acceptedRole"].includes(k) ? 1 : 10),
+      chosen.length <= (["start"].includes(k) ? 1 : 10),
       "Можно выбрать до 10 ролей.",
     );
     return setup({ ...ctx, i: { member: i.member, values: chosen } }, "set", k);
@@ -702,7 +694,7 @@ export async function setup(ctx, op, k, id) {
     if (op === "unset") check(channelModules[k] && k !== "place");
     check(
       root(i.member) ||
-        (["reviewUsers", "reviewRoles", "acceptedRole"].includes(k) &&
+        (["reviewUsers", "reviewRoles"].includes(k) &&
           senior(i.member, c)) ||
         (k === "log_all" && can(i.member, c, "logs")) ||
         (k === "log_applications" && can(i.member, c, "tickets")) ||
@@ -718,7 +710,6 @@ export async function setup(ctx, op, k, id) {
         !i.values.some(
           (r) =>
             c.start?.includes(r) ||
-            c.acceptedRole?.includes(r) ||
             list(g.id, "roles").some((p) => p.message && p.ids.includes(r)),
         ),
         "Эта роль доступна участникам автоматически.",
@@ -733,12 +724,7 @@ export async function setup(ctx, op, k, id) {
         ),
         "Выберите обычные роли участников.",
       );
-    if (k === "acceptedRole")
-      check(
-        i.values.length === 1,
-        "Выберите одну роль для принятых участников.",
-      );
-    if (["start", "acceptedRole"].includes(k) && i.values.length)
+    if (k === "start" && i.values.length)
       checkAssignable(g, c, i.member, i.values[0]);
     check(!i.values?.includes(g.id), "Нельзя выбрать @everyone.");
     if (k === "reviewUsers")
@@ -825,7 +811,7 @@ export async function setup(ctx, op, k, id) {
       .get(c.post.channel)
       ?.messages.edit(c.post.id, landing(c));
   if (
-    ["main", "adminRoles", "start", "acceptedRole"].includes(k) ||
+    ["main", "adminRoles", "start"].includes(k) ||
     String(k || "").startsWith("access_")
   )
     return reply(

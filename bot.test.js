@@ -99,51 +99,16 @@ test("Анкета в одном окне и приватная ветка", asy
   ctx.u = admin.id;
   await ticket(ctx, "open");
   assert.equal(archived, false);
-  await assert.rejects(ticket(ctx, "accept"), /Сначала выберите/);
-  const role = {
-    id: "clan",
-    name: "Клан",
-    editable: true,
-    permissions: { any: () => false },
-  };
-  g.roles.cache.set(role.id, role);
-  await setup(
-    { ...ctx, i: { member: admin, values: [role.id] } },
-    "set",
-    "acceptedRole",
-  );
-  let grants = 0;
+  await assert.rejects(ticket(ctx, "accept"), /Участник заявки не найден/);
+  let nickname;
   g.members.fetch = async ({ user }) => {
     assert.equal(user, member.id);
-    return {
-      roles: {
-        cache: new Map(),
-        add: async (r) => {
-          assert.equal(r, role);
-          grants++;
-        },
-      },
-    };
+    return { setNickname: async (value) => (nickname = value) };
   };
   await ticket(ctx, "reject");
-  assert.equal(grants, 0);
   await ticket(ctx, "open");
-  const fetchMember = g.members.fetch;
-  g.members.fetch = async () => ({
-    roles: {
-      cache: new Map(),
-      add: async () => {
-        throw Error("Discord");
-      },
-    },
-  });
-  await assert.rejects(ticket(ctx, "accept"), /Не удалось выдать роль/);
-  assert.equal(get(g.id, "ticket", "thread").status, "Открыт");
-  g.members.fetch = fetchMember;
   await ticket(ctx, "accept");
-  assert.equal(grants, 1);
-  assert.equal(get(g.id, "ticket", "thread").acceptedRole, role.id);
-  delete g.members.fetch;
+  assert.equal(nickname, "Арти");
   assert.match(stats(g).embeds[0].description, /Одобрено • 1/);
   assert.throws(() => questions("x".repeat(46)));
 });
