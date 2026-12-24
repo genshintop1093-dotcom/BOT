@@ -571,6 +571,20 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
   if (op === "gate") {
     d.gate = i.values?.[0];
     put(g.id, "roles", id, d);
+    return modal(
+      i,
+      "roleEmojis:" + id,
+      "Эмодзи для ролей",
+      [["Эмодзи через пробел по порядку ролей", (d.emojis || []).join(" "), 400, false]],
+    );
+  }
+  if (op === "roleEmojis") {
+    d.emojis = String(values[0] || "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, d.ids.length);
+    put(g.id, "roles", id, d);
     return reply(channelPage(g, i.member, "place-" + id));
   }
   const ch = g.channels.cache.get(i.values[0]);
@@ -580,6 +594,7 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
       "pick:" + id + ":" + r,
       checkAssignable(g, c, i.member, r).name.slice(0, 80),
       1,
+      d.emojis?.[d.ids.indexOf(r)],
     ),
   );
   const rows = [];

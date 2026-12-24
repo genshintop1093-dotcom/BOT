@@ -254,6 +254,7 @@ export async function route(i) {
           log(g, "server", u, channel.id, "Сообщение отправлено от имени бота");
           return await reply("Сообщение отправлено в <#" + channel.id + ">.");
         }
+        if (op === "roleEmojis") return await roles(ctx, op, arg);
         if (op === "reopen") {
           check(mayReview(i.member, c) || can(i.member, c, "tickets"));
           const t = list(g.id, "ticket").find(

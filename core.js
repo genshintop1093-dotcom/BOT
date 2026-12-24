@@ -123,11 +123,12 @@ export const can = (m, c, k) =>
   (has(m, c, "adminRoles") &&
     ["tickets", "events", "mod", "stats"].includes(k));
 export const row = (...components) => ({ type: 1, components });
-export const btn = (custom_id, label, style = 2) => ({
+export const btn = (custom_id, label, style = 2, emoji) => ({
   type: 2,
   custom_id,
   label,
   style,
+  ...(emoji ? { emoji: { name: emoji } } : {}),
 });
 export const select = (
   custom_id,
