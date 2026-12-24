@@ -575,15 +575,30 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
       i,
       "roleEmojis:" + id,
       "Эмодзи для ролей",
-      [["Эмодзи через пробел по порядку ролей", (d.emojis || []).join(" "), 400, false]],
+      [
+        [
+          "По одной строке: эмодзи | что означает",
+          (d.emojis || [])
+            .map((emoji, n) => emoji + " | " + (d.labels?.[n] || ""))
+            .join("\n"),
+          400,
+          false,
+          2,
+        ],
+      ],
     );
   }
   if (op === "roleEmojis") {
-    d.emojis = String(values[0] || "")
-      .trim()
-      .split(/\s+/)
+    const lines = String(values[0] || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
       .filter(Boolean)
       .slice(0, d.ids.length);
+    d.emojis = lines.map((line) => line.split(/\s*(?:\||—|-)\s*/, 1)[0].trim());
+    d.labels = lines.map((line, n) => {
+      const parts = line.split(/\s*(?:\||—|-)\s*/);
+      return (parts.slice(1).join(" — ").trim() || "Роль " + (n + 1)).slice(0, 80);
+    });
     put(g.id, "roles", id, d);
     return reply(channelPage(g, i.member, "place-" + id));
   }
@@ -592,7 +607,7 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
   const buttons = d.ids.map((r) =>
     btn(
       "pick:" + id + ":" + r,
-      checkAssignable(g, c, i.member, r).name.slice(0, 80),
+      d.labels?.[d.ids.indexOf(r)] || checkAssignable(g, c, i.member, r).name.slice(0, 80),
       1,
       d.emojis?.[d.ids.indexOf(r)],
     ),
