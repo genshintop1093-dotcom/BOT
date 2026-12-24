@@ -63,6 +63,8 @@ export const config = (g) => {
     personalVoiceType: 2,
     recruitmentOpen: true,
     botMessageChannel: "",
+    logsConfirmed: false,
+    logCategoryId: "",
     minutes: 30,
     window: 10,
     spam: 7,
@@ -195,9 +197,9 @@ export function log(g, k, actor, target, detail, files = []) {
   if (!Object.hasOwn(categories, channelKey)) return;
   const c = config(g.id);
   const destination =
+    c["log_" + channelKey] ??
     (channelKey === "tickets" ? c.log_applications : undefined) ??
-    c.log_all ??
-    c["log_" + channelKey];
+    c.log_all;
   if (channelKey === "tickets" && destination === c.inbox) return;
   const ch = g.channels.cache.get(destination);
   if (ch)

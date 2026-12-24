@@ -41,6 +41,59 @@ const keys = {
   ),
   log_all: "Общий канал логов",
 };
+const logChannelNames = Object.fromEntries(
+  Object.entries(categories).map(([key, label]) => [
+    key,
+    "лог-" + label.toLowerCase().replaceAll(/[^а-яёa-z0-9]+/gi, "-").replace(/^-|-$/g, ""),
+  ]),
+);
+export async function createLogChannels(g, c) {
+  const me = g.members.me || (await g.members.fetchMe().catch(() => null));
+  check(me?.permissions?.has("ManageChannels"), "Боту нужно право «Управление каналами».");
+  const allowed = [...new Set([g.ownerId, ...(c.main || []), me.id])];
+  const permissionOverwrites = [
+    { id: g.roles.everyone.id, deny: ["ViewChannel"] },
+    ...allowed.map((id) => ({
+      id,
+      allow: ["ViewChannel", "SendMessages", "ReadMessageHistory", "AttachFiles", "EmbedLinks"],
+    })),
+  ];
+  let category = c.logCategoryId && g.channels.cache.get(c.logCategoryId);
+  if (!category || category.type !== 4) {
+    category = [...g.channels.cache.values()].find(
+      (ch) => ch.type === 4 && ch.name === "Гнев Монолита • Логи",
+    );
+  }
+  if (!category)
+    category = await g.channels.create({
+      name: "Гнев Монолита • Логи",
+      type: 4,
+      permissionOverwrites,
+    });
+  else await category.permissionOverwrites.set(permissionOverwrites);
+  c.logCategoryId = category.id;
+  for (const [key, name] of Object.entries(logChannelNames)) {
+    let channel = c["log_" + key] && g.channels.cache.get(c["log_" + key]);
+    if (!channel || channel.parentId !== category.id)
+      channel = [...g.channels.cache.values()].find(
+        (ch) => ch.type === 0 && ch.parentId === category.id && ch.name === name,
+      );
+    if (!channel)
+      channel = await g.channels.create({
+        name,
+        type: 0,
+        parent: category.id,
+        permissionOverwrites,
+      });
+    else await channel.permissionOverwrites.set(permissionOverwrites);
+    c["log_" + key] = channel.id;
+  }
+  c.logsConfirmed = true;
+  c.log_all = undefined;
+  c.log_applications = undefined;
+  put(g.id, "config", "0", c);
+  return category;
+}
 export function rolePage(g, c, k, page = 0) {
   const roles = [...g.roles.cache.values()]
     .filter((r) => r.id !== g.id)
@@ -392,12 +445,27 @@ export function panel({ g, i, c }, s) {
     );
   }
   if (s === "logs") {
-    setting("log_all");
     info.push(
-      c.log_applications
-        ? "Логи заявок отправляются отдельно в <#" + c.log_applications + ">."
-        : "Выберите закрытый канал для сотрудников. Отдельный журнал заявок можно настроить в разделе «Тикеты».",
+      c.logsConfirmed
+        ? "Приватная категория логов • " +
+          (c.logCategoryId ? "<#" + c.logCategoryId + ">" : "создана") +
+          "\nКаналы доступны владельцу и выбранной высшей администрации."
+        : "Логи ещё не настроены. После подтверждения бот создаст приватную категорию и отдельный канал для каждой категории.",
     );
+    const channels = Object.keys(categories)
+      .map((key) => c["log_" + key] && "• " + categories[key] + " • <#" + c["log_" + key] + ">")
+      .filter(Boolean);
+    if (channels.length) info.push(channels.join("\n"));
+    if (senior(i.member, c))
+      rows.push(
+        row(
+          btn(
+            "confirmLogs",
+            c.logsConfirmed ? "Проверить и восстановить каналы логов" : "Подтвердить и создать каналы логов",
+            c.logsConfirmed ? 2 : 1,
+          ),
+        ),
+      );
   }
   if (s === "rights") {
     check(s === "logs" ? can(i.member, c, "logs") : root(i.member));
@@ -540,6 +608,14 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
 }
 export async function setup(ctx, op, k, id) {
   const { i, g, c, u, values: v, reply } = ctx;
+  if (op === "confirmLogs") {
+    check(senior(i.member, c), "Подтвердить настройку логов может только высшая администрация.");
+    const category = await createLogChannels(g, c);
+    log(g, "settings", u, category.id, "Высшая администрация подтвердила приватные каналы логов");
+    return reply(
+      "Готово. Создана приватная категория <#" + category.id + "> и отдельные каналы логов по категориям.",
+    );
+  }
   if (op === "enterTicket") {
     check(senior(i.member, c));
     const t = list(g.id, "ticket").find(
@@ -553,7 +629,7 @@ export async function setup(ctx, op, k, id) {
     return reply("Открыть <#" + t.id + ">");
   }
   if (op === "channels") {
-    const key = k.startsWith("place-") ? "place" : k;
+    const key = String(k || "").startsWith("place-") ? "place" : k;
     check(channelModules[key] && can(i.member, c, channelModules[key]));
     return reply(channelPage(g, i.member, k, Number(id || 0)));
   }
@@ -594,7 +670,7 @@ export async function setup(ctx, op, k, id) {
     check(
       ["adminRoles", "main", "reviewRoles", "start", "acceptedRole"].includes(
         k,
-      ) || k.startsWith("access_"),
+      ) || String(k || "").startsWith("access_"),
     );
     check(
       root(i.member) ||
@@ -618,7 +694,7 @@ export async function setup(ctx, op, k, id) {
     return setup({ ...ctx, i: { member: i.member, values: chosen } }, "set", k);
   }
   if (op === "set" || op === "unset") {
-    if (k.startsWith("log_"))
+    if (String(k || "").startsWith("log_"))
       check(
         ["log_all", "log_applications"].includes(k),
         "Откройте заново /panel → Логирование.",
@@ -635,7 +711,7 @@ export async function setup(ctx, op, k, id) {
         (k === "inbox" && can(i.member, c, "tickets")),
     );
     if (
-      k.startsWith("access_") ||
+      String(k || "").startsWith("access_") ||
       ["main", "adminRoles", "reviewRoles"].includes(k)
     )
       check(
@@ -649,7 +725,7 @@ export async function setup(ctx, op, k, id) {
       );
     if (
       ["main", "adminRoles", "reviewRoles"].includes(k) ||
-      k.startsWith("access_")
+      String(k || "").startsWith("access_")
     )
       check(
         i.values.every(
@@ -669,7 +745,7 @@ export async function setup(ctx, op, k, id) {
       check(!i.users?.some((user) => user.bot), "Выберите людей, без ботов.");
     if (channelModules[k]) {
       const value = op === "unset" ? undefined : i.values[0];
-      if (value && (k === "inbox" || k.startsWith("log_")))
+      if (value && (k === "inbox" || String(k || "").startsWith("log_")))
         check(
           k === "inbox"
             ? ![c.log_applications, c.log_all, c.log_tickets].includes(value)
@@ -750,7 +826,7 @@ export async function setup(ctx, op, k, id) {
       ?.messages.edit(c.post.id, landing(c));
   if (
     ["main", "adminRoles", "start", "acceptedRole"].includes(k) ||
-    k.startsWith("access_")
+    String(k || "").startsWith("access_")
   )
     return reply(
       keys[k] + " • " + (c[k].map((r) => "<@&" + r + ">").join(" ") || "—"),

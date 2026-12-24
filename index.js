@@ -1,6 +1,6 @@
 import { Client, Events, Partials, AuditLogEvent } from "discord.js";
 import { REST, Routes, ApplicationFlagsBitField } from "discord.js";
-import { log, config, get, db, mention } from "./core.js";
+import { log, config, get, db, mention, row, btn } from "./core.js";
 import { commands, route, queue } from "./commands.js";
 import { landing } from "./tickets.js";
 import { tick } from "./events.js";
@@ -101,7 +101,20 @@ client.once(Events.ClientReady, () => {
   timer();
   setInterval(timer, 30000);
 });
-on(Events.GuildCreate, init);
+on(Events.GuildCreate, async (g) => {
+  await init(g);
+  const c = config(g.id);
+  if (c.logsConfirmed) return;
+  const channel = g.systemChannel;
+  if (!channel?.isTextBased?.()) return;
+  await channel
+    .send({
+      content:
+        "Гнев Монолита подключён. Высшая администрация должна подтвердить создание приватных каналов логов.",
+      components: [row(btn("confirmLogs", "Подтвердить и создать логи", 1))],
+    })
+    .catch(() => {});
+});
 on(Events.VoiceStateUpdate, async (oldState, newState) => {
   if (newState.member?.user.bot) return;
   const g = newState.guild,
