@@ -19,12 +19,14 @@ import {
   modal,
   stats,
 } from "./core.js";
-import { questions, landing } from "./tickets.js";
+import { questions, landing, vacationLanding } from "./tickets.js";
 import { eventForm } from "./events.js";
 import { rules } from "./moderation.js";
 const keys = {
   inbox: "Канал подачи заявок",
   personalVoiceCreator: "Канал создания личного ГС",
+  personalVoiceCategory: "Категория личных ГС",
+  personalVoiceType: "Тип нового голосового канала",
   botMessageChannel: "Канал сообщений от имени бота",
   log_applications: "Канал логов заявок",
   announce: "Канал сборов",
@@ -88,6 +90,7 @@ const channelModules = {
   log_applications: "tickets",
   inbox: "tickets",
   personalVoiceCreator: "settings",
+  personalVoiceCategory: "settings",
   botMessageChannel: "settings",
   announce: "events",
   hello: "settings",
@@ -97,7 +100,13 @@ function usable(ch, m, k) {
   if (
     !ch ||
     !(
-      k === "inbox" ? [0] : k === "personalVoiceCreator" ? [2] : [0, 2, 5, 13]
+      k === "inbox"
+        ? [0]
+        : k === "personalVoiceCreator"
+          ? [2]
+          : k === "personalVoiceCategory"
+            ? [4]
+            : [0, 2, 5, 13]
     ).includes(ch.type)
   )
     return false;
@@ -271,6 +280,7 @@ export function panel({ g, i, c }, s) {
         btn("question:join", "Вопросы"),
         btn("form:design", "Оформление"),
         btn("publish", "Опубликовать", 1),
+        btn("publishVacation", "Панель отпуска", 2),
       ),
     );
     if (senior(i.member, c)) {
@@ -278,6 +288,11 @@ export function panel({ g, i, c }, s) {
         row(
           btn("form:enterTicket", "Войти в открытый тикет"),
           btn("rolesList:acceptedRole", keys.acceptedRole, 3),
+          btn(
+            "toggleRecruitment",
+            c.recruitmentOpen ? "Закрыть набор" : "Открыть набор",
+            c.recruitmentOpen ? 4 : 3,
+          ),
         ),
       );
       for (const [key, type, label] of [
@@ -303,7 +318,7 @@ export function panel({ g, i, c }, s) {
         "Рассматривают • " +
           (selected.join(" ") || "сотрудники с доступом к тикетам"),
       );
-      if (!g.client.options?.intents?.has("GuildMembers"))
+      if (!g.client?.options?.intents?.has("GuildMembers"))
         info.push(
           "Для приглашения всей роли включите Server Members Intent или укажите людей поимённо.",
         );
@@ -345,6 +360,15 @@ export function panel({ g, i, c }, s) {
     setting("start");
     rows.push(
       row(btn("channels:personalVoiceCreator", keys.personalVoiceCreator, 1)),
+    );
+    rows.push(
+      row(
+        btn("channels:personalVoiceCategory", keys.personalVoiceCategory, 1),
+        btn(
+          "voiceType",
+          "Тип новых ГС: " + (c.personalVoiceType === 13 ? "Сцена" : "Голос"),
+        ),
+      ),
     );
     if (senior(i.member, c))
       rows.push(
@@ -526,6 +550,28 @@ export async function setup(ctx, op, k, id) {
     const key = k.startsWith("place-") ? "place" : k;
     check(channelModules[key] && can(i.member, c, channelModules[key]));
     return reply(channelPage(g, i.member, k, Number(id || 0)));
+  }
+  if (op === "voiceType") {
+    check(senior(i.member, c));
+    c.personalVoiceType = c.personalVoiceType === 13 ? 2 : 13;
+  }
+  if (op === "toggleRecruitment") {
+    check(senior(i.member, c));
+    c.recruitmentOpen = !c.recruitmentOpen;
+  }
+  if (op === "publishVacation") {
+    check(senior(i.member, c));
+    const ch = g.channels.cache.get(c.inbox);
+    check(ch, "Сначала выберите канал подачи заявок.");
+    if (c.vacationPost?.channel === ch.id)
+      await ch.messages.edit(c.vacationPost.id, vacationLanding(c));
+    else
+      c.vacationPost = {
+        channel: ch.id,
+        id: (await ch.send(vacationLanding(c))).id,
+      };
+    put(g.id, "config", "0", c);
+    return reply("Отдельная панель отпуска опубликована.");
   }
   if (["choose", "rolesList", "rolepage"].includes(op)) {
     check(

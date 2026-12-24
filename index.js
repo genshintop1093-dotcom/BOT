@@ -112,8 +112,8 @@ on(Events.VoiceStateUpdate, async (oldState, newState) => {
   ) {
     const channel = await g.channels.create({
       name: "🔊 " + newState.member.displayName,
-      type: 2,
-      parent: newState.channel.parentId || undefined,
+      type: c.personalVoiceType === 13 ? 13 : 2,
+      parent: c.personalVoiceCategory || newState.channel.parentId || undefined,
       permissionOverwrites: [
         { id: g.roles.everyone.id, deny: ["Connect", "ViewChannel"] },
         {

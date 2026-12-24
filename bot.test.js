@@ -38,7 +38,7 @@ test("Команды и размеры панелей", () => {
   assert.equal(new Set(commands.map((x) => x.name)).size, 15);
   for (const s of [...Object.keys(modules), "rights"]) {
     const p = panel({ g, c, i: { member: admin } }, s);
-    assert.ok(p.components.length <= (s === "settings" ? 7 : 5));
+    assert.ok(p.components.length <= (s === "settings" ? 8 : 5));
     for (const r of p.components) assert.ok(r.components.length <= 5);
   }
 });
@@ -87,7 +87,7 @@ test("Анкета в одном окне и приватная ветка", asy
   assert.equal(modal.components.length, 5);
   await submit(ctx, "join");
   assert.match(result, /Создано/);
-  assert.equal(landing(c).components[0].components.length, 2);
+  assert.equal(landing(c).components[0].components.length, 1);
   assert.throws(() => showForm(i, c, "report"));
   assert.ok(get(g.id, "ticket", "thread").answers.includes("Арти"));
   ctx.values = ["Арти", "", "", "", "", ""];

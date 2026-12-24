@@ -25,17 +25,22 @@ export const landing = (c) =>
     "👋 **Заявка в клан [Гнев Монолита]**\n\n" +
       "• Уведомление о приглашении отправляется в закрытый канал.\n" +
       "• Если анкета не открывается — сообщите администрации.\n" +
-      "• После создания заявки прикрепите фото снаряжения в приватной ветке.\n\n" +
-      "🟢 **Статус набора: Открыт**\n\n" +
+      "\n" +
+      (c.recruitmentOpen
+        ? "🟢 **Статус набора: Открыт**"
+        : "🔴 **Статус набора: закрыт**") +
+      "\n\n" +
       "📋 **Основные требования для вступления**\n" +
       "```Стабильный онлайн и готовность посещать клановые войны (КВ).\n" +
       "После создания тикета обязательно прикрепите фото снаряжения.```",
-    [
-      row(
-        btn("apply:join", forms.join, 1),
-        btn("apply:vacation", forms.vacation, 2),
-      ),
-    ],
+    [row(btn("apply:join", forms.join, 1))],
+    parseInt(c.color, 16),
+  );
+export const vacationLanding = (c) =>
+  card(
+    "Гнев Монолита • Отпуск",
+    "🌴 **Заявка на отпуск**\n\nУкажите период отсутствия и причину. Ответ будет рассмотрен администрацией.",
+    [row(btn("apply:vacation", forms.vacation, 2))],
     parseInt(c.color, 16),
   );
 export function questions(s) {
@@ -105,6 +110,10 @@ const display = (t) =>
   );
 export async function submit({ i, g, c, u, values, reply }, kind, id) {
   check(["join", "vacation"].includes(kind) && !id, "Откройте заявку заново.");
+  check(
+    kind !== "join" || c.recruitmentOpen,
+    "Набор сейчас закрыт администрацией.",
+  );
   const q = questions(c[kind]);
   const all = list(g.id, "ticket");
   check(

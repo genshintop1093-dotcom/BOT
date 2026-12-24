@@ -160,6 +160,8 @@ export async function route(i) {
           return await reply("Уже обработано.");
         if (op === "panel" || op === "section" || op === "rights")
           return await reply(panel(ctx, op === "rights" ? op : k));
+        if (["publishVacation", "toggleRecruitment", "voiceType"].includes(op))
+          return await reply(setup(ctx, op, k, id));
         if (op === "personal" || op === "stats") {
           const target = op === "personal" ? u : i.options.getUser("user")?.id;
           return await reply(stats(g, can(i.member, c, "stats") ? target : u));

@@ -48,7 +48,7 @@ export const forms = {
 };
 export const config = (g) => {
   const c = get(g, "config") || {
-    join: "*Игровой ник\nСколько КВ в неделю?\nКД в сессионных боях\nВ каких кланах состояли?\nВаш Discord",
+    join: "*Игровой ник\nСколько КВ в неделю?\nКД в сессионных боях\nВ каких кланах состояли?\nВаш возраст",
     report: "*На кого жалоба?\n*Что произошло?\nДоказательства",
     ask: "*Ваш вопрос",
     admin: "*Тема\n*Текст обращения",
@@ -58,6 +58,9 @@ export const config = (g) => {
     color: "34c5a0",
     welcome: "Добро пожаловать, {user}!",
     personalVoiceCreator: "",
+    personalVoiceCategory: "",
+    personalVoiceType: 2,
+    recruitmentOpen: true,
     botMessageChannel: "",
     minutes: 30,
     window: 10,
@@ -84,6 +87,8 @@ export const config = (g) => {
   if (c.title?.includes("Stalzone"))
     c.title = c.title.replaceAll("Stalzone", "Гнев Монолита");
   if (!c.vacation) c.vacation = "*С какого числа по какое?\n*Причина отпуска";
+  if (c.join?.endsWith("Ваш Discord"))
+    c.join = c.join.replace("Ваш Discord", "Ваш возраст");
   if (c.intro === "Выберите тип обращения. Ответим в приватной ветке.")
     c.intro =
       "Нажмите «Вступление» и заполните анкету. Ответим в приватной ветке.";
