@@ -58,6 +58,7 @@ export const config = (g) => {
     color: "34c5a0",
     welcome: "Добро пожаловать, {user}!",
     personalVoiceCreator: "",
+    botMessageChannel: "",
     minutes: 30,
     window: 10,
     spam: 7,

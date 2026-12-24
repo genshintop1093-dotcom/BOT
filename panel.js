@@ -25,6 +25,7 @@ import { rules } from "./moderation.js";
 const keys = {
   inbox: "Канал подачи заявок",
   personalVoiceCreator: "Канал создания личного ГС",
+  botMessageChannel: "Канал сообщений от имени бота",
   log_applications: "Канал логов заявок",
   announce: "Канал сборов",
   hello: "Канал приветствия",
@@ -87,6 +88,7 @@ const channelModules = {
   log_applications: "tickets",
   inbox: "tickets",
   personalVoiceCreator: "settings",
+  botMessageChannel: "settings",
   announce: "events",
   hello: "settings",
   place: "roles",
@@ -344,6 +346,13 @@ export function panel({ g, i, c }, s) {
     rows.push(
       row(btn("channels:personalVoiceCreator", keys.personalVoiceCreator, 1)),
     );
+    if (senior(i.member, c))
+      rows.push(
+        row(
+          btn("channels:botMessageChannel", keys.botMessageChannel, 1),
+          btn("form:botBroadcast", "Написать от имени бота", 3),
+        ),
+      );
     rows.push(
       row(
         btn("form:welcome", "Приветствие"),
@@ -381,6 +390,16 @@ export function panel({ g, i, c }, s) {
   );
 }
 export function show({ i, c, g }, op, k, id) {
+  if (k === "botBroadcast") {
+    check(senior(i.member, c));
+    check(
+      c.botMessageChannel,
+      "Сначала выберите канал сообщений от имени бота.",
+    );
+    return modal(i, "botBroadcast", "Сообщение от имени бота", [
+      ["Текст сообщения", "", 1800, true, 2],
+    ]);
+  }
   if (k === "enterTicket") {
     check(senior(i.member, c));
     return modal(i, "enterTicket", "Открытые заявки", [

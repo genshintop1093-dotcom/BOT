@@ -232,6 +232,20 @@ export async function route(i) {
           );
           return await reply("Сообщение отправлено.");
         }
+        if (op === "botBroadcast") {
+          check(senior(i.member, c));
+          const channel = await g.channels
+            .fetch(c.botMessageChannel)
+            .catch(() => null);
+          check(channel?.isTextBased?.(), "Канал сообщений не найден.");
+          check(ctx.values[0], "Введите сообщение.");
+          await channel.send({
+            content: ctx.values[0],
+            allowedMentions: { parse: [] },
+          });
+          log(g, "server", u, channel.id, "Сообщение отправлено от имени бота");
+          return await reply("Сообщение отправлено в <#" + channel.id + ">.");
+        }
         if (op === "reopen") {
           check(mayReview(i.member, c) || can(i.member, c, "tickets"));
           const t = list(g.id, "ticket").find(
