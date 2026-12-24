@@ -30,7 +30,12 @@ export const landing = (c) =>
       "📋 **Основные требования для вступления**\n" +
       "```Стабильный онлайн и готовность посещать клановые войны (КВ).\n" +
       "После создания тикета обязательно прикрепите фото снаряжения.```",
-    [row(btn("apply:join", forms.join, 1))],
+    [
+      row(
+        btn("apply:join", forms.join, 1),
+        btn("apply:vacation", forms.vacation, 2),
+      ),
+    ],
     parseInt(c.color, 16),
   );
 export function questions(s) {
@@ -46,13 +51,16 @@ export function questions(s) {
   return q;
 }
 export function showForm(i, c, k, d) {
-  check(k === "join" && !d, "Откройте новую анкету вступления.");
+  check(
+    ["join", "vacation"].includes(k) && !d,
+    "Откройте новую заявку заново.",
+  );
   const q = questions(c[k]);
   check(q.length <= 5, "Администратору нужно сократить анкету до пяти полей.");
   return modal(
     i,
     "submit:join",
-    forms.join,
+    forms[k],
     q.map((x, j) => [x, "", j ? 300 : 50, x.startsWith("*"), j ? 2 : 1]),
   );
 }
@@ -80,6 +88,7 @@ const controls = (t) =>
           btn("ticket:give", "Передать"),
           btn("ticket:add", "Добавить"),
           btn("ticket:remove", "Удалить"),
+          btn("ticket:botMessage", "Написать от имени бота"),
         ),
       ];
 const display = (t) =>
@@ -90,13 +99,13 @@ const display = (t) =>
       "\n" +
       t.answers +
       (t.kind === "join" && t.status === "Открыт"
-        ? "\n\n📷 **Снаряжение**\nПрикрепите фото снаряжения сообщением в этой ветке."
+        ? "\n\n📷 **Снаряжение**\nПрикрепите фото снаряжения сообщением в этой ветке.\n\n🎂 **Возраст**\nУточняется администрацией в тикете."
         : ""),
     controls(t),
   );
 export async function submit({ i, g, c, u, values, reply }, kind, id) {
-  check(kind === "join" && !id, "Откройте анкету вступления заново.");
-  const q = questions(c.join);
+  check(["join", "vacation"].includes(kind) && !id, "Откройте заявку заново.");
+  const q = questions(c[kind]);
   const all = list(g.id, "ticket");
   check(
     senior(i.member, c) ||

@@ -13,6 +13,7 @@ import {
 } from "./core.js";
 import { panel, setup, show, roles } from "./panel.js";
 import { submit, ticket, showForm, mayReview } from "./tickets.js";
+import { modal, senior } from "./core.js";
 import { eventAction, eventForm } from "./events.js";
 import { moderate } from "./moderation.js";
 import { backup } from "node:sqlite";
@@ -139,6 +140,12 @@ export async function route(i) {
       check(!id || d, "Черновик истёк.");
       return await showForm(i, ctx.c, k, d);
     }
+    if (op === "ticket" && arg === "botMessage") {
+      check(senior(i.member, ctx.c));
+      return modal(i, "botMessage", "Сообщение от имени бота", [
+        ["Текст сообщения", "", 1800, true, 2],
+      ]);
+    }
     if (["form", "question", "editEvent", "createEvent", "event"].includes(op))
       return await show(ctx, op === "event" ? "createEvent" : op, k);
     await i.deferReply({ flags: 64 });
@@ -205,6 +212,26 @@ export async function route(i) {
           });
         }
         if (op === "submit") return await submit(ctx, k, id);
+        if (op === "botMessage") {
+          check(senior(i.member, c));
+          check(
+            i.channel?.isThread?.() && get(g.id, "ticket", i.channel.id),
+            "Эта кнопка работает только внутри тикета.",
+          );
+          check(ctx.values[0], "Введите сообщение.");
+          await i.channel.send({
+            content: ctx.values[0],
+            allowedMentions: { parse: [] },
+          });
+          log(
+            g,
+            "tickets",
+            u,
+            i.channel.id,
+            "Сообщение отправлено от имени бота",
+          );
+          return await reply("Сообщение отправлено.");
+        }
         if (op === "reopen") {
           check(mayReview(i.member, c) || can(i.member, c, "tickets"));
           const t = list(g.id, "ticket").find(

@@ -87,7 +87,7 @@ test("Анкета в одном окне и приватная ветка", asy
   assert.equal(modal.components.length, 5);
   await submit(ctx, "join");
   assert.match(result, /Создано/);
-  assert.equal(landing(c).components[0].components.length, 1);
+  assert.equal(landing(c).components[0].components.length, 2);
   assert.throws(() => showForm(i, c, "report"));
   assert.ok(get(g.id, "ticket", "thread").answers.includes("Арти"));
   ctx.values = ["Арти", "", "", "", "", ""];
