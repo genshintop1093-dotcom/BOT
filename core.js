@@ -53,7 +53,7 @@ export const config = (g) => {
     report: "*На кого жалоба?\n*Что произошло?\nДоказательства",
     ask: "*Ваш вопрос",
     admin: "*Тема\n*Текст обращения",
-    vacation: "*С какого числа по какое?\n*Причина отпуска",
+    vacation: "С какого числа по какое?\nПричина отпуска",
     title: "Гнев Монолита • Вступление в клан",
     intro: "Выберите тип обращения. Ответим в приватной ветке.",
     color: "34c5a0",
@@ -87,7 +87,8 @@ export const config = (g) => {
   }
   if (c.title?.includes("Stalzone"))
     c.title = c.title.replaceAll("Stalzone", "Гнев Монолита");
-  if (!c.vacation) c.vacation = "*С какого числа по какое?\n*Причина отпуска";
+  if (!c.vacation) c.vacation = "С какого числа по какое?\nПричина отпуска";
+  if (c.vacation) c.vacation = c.vacation.replace(/^\*/gm, "");
   if (c.join?.endsWith("Ваш Discord"))
     c.join = c.join.replace("Ваш Discord", "Ваш возраст");
   if (c.intro === "Выберите тип обращения. Ответим в приватной ветке.")
