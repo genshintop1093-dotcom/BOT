@@ -274,7 +274,7 @@ export async function route(i) {
             op === "ev" ? k : "save",
             op === "ev" ? id : k,
           );
-        if (["pick", "pool", "gate", "place"].includes(op))
+        if (["pick", "pool", "gate", "gateall", "place"].includes(op))
           return await roles(ctx, op, k, id);
         if (i.commandName) return await moderate(ctx, op);
         return await setup(ctx, op, k, id);

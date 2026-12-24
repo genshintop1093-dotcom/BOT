@@ -564,12 +564,12 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
     return reply({
       components: [
         select("gate:" + id, "Необходимая роль", null, 6),
-        row(btn("gate:" + id, "Доступно всем")),
+        row(btn("gateall:" + id, "Доступно всем")),
       ],
     });
   }
-  if (op === "gate") {
-    d.gate = i.values?.[0];
+  if (op === "gate" || op === "gateall") {
+    d.gate = op === "gateall" ? undefined : i.values?.[0];
     put(g.id, "roles", id, d);
     return modal(
       i,
