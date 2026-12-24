@@ -37,6 +37,7 @@ export const modules = {
   roles: "🎭 Роли",
   logs: "📋 Логирование",
   settings: "⚙️ Настройки",
+  voice: "🔊 Личные ГС",
   stats: "📊 Статистика",
 };
 export const forms = {

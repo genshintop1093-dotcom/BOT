@@ -358,18 +358,6 @@ export function panel({ g, i, c }, s) {
     }
     setting("hello");
     setting("start");
-    rows.push(
-      row(btn("channels:personalVoiceCreator", keys.personalVoiceCreator, 1)),
-    );
-    rows.push(
-      row(
-        btn("channels:personalVoiceCategory", keys.personalVoiceCategory, 1),
-        btn(
-          "voiceType",
-          "Тип новых ГС: " + (c.personalVoiceType === 13 ? "Сцена" : "Голос"),
-        ),
-      ),
-    );
     if (senior(i.member, c))
       rows.push(
         row(
@@ -382,6 +370,24 @@ export function panel({ g, i, c }, s) {
         btn("form:welcome", "Приветствие"),
         btn("rights", "Доступ к модулям"),
         btn("backup", "Резервная копия"),
+      ),
+    );
+  }
+  if (s === "voice") {
+    check(senior(i.member, c));
+    info.push("Выберите канал‑создатель и параметры новых личных ГС.");
+    rows.push(
+      row(btn("channels:personalVoiceCreator", keys.personalVoiceCreator, 1)),
+    );
+    rows.push(
+      row(btn("channels:personalVoiceCategory", keys.personalVoiceCategory, 1)),
+    );
+    rows.push(
+      row(
+        btn(
+          "voiceType",
+          "Тип новых ГС: " + (c.personalVoiceType === 13 ? "Сцена" : "Голос"),
+        ),
       ),
     );
   }
