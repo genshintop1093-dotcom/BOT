@@ -26,7 +26,7 @@ function loginError(e) {
   console.error("Ошибка подключения •", reason);
   process.exit(1);
 }
-const app = await new REST()
+const app = await new REST({ timeout: 30000, retries: 5 })
   .setToken(process.env.DISCORD_TOKEN)
   .get(Routes.currentApplication())
   .catch(loginError);
@@ -56,6 +56,7 @@ if (!members || !content) {
     );
 }
 const client = new Client({
+  rest: { timeout: 30000, retries: 5 },
   intents: [
     "Guilds",
     ...(members ? ["GuildMembers"] : []),
