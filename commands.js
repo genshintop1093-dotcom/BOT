@@ -131,12 +131,19 @@ export async function route(i) {
       e?.code === "UND_ERR_CONNECT_TIMEOUT" ||
       e?.cause?.code === "UND_ERR_CONNECT_TIMEOUT" ||
       /connect_timeout|fetch failed/i.test(String(e?.message || ""));
+    const discordDetails = e?.rawError?.errors
+      ? Object.entries(e.rawError.errors)
+          .map(([path, value]) => path + " • " + JSON.stringify(value))
+          .join("\n")
+          .slice(0, 1500)
+      : "";
     const content = networkTimeout
       ? "Discord временно недоступен или соединение прервалось. Повторите действие через несколько секунд."
       : e.public
       ? e.message
       : "Не удалось выполнить действие. Проверьте доступ бота, иерархию ролей и параметры. Код " +
-        (e.code || "API");
+        (e.code || "API") +
+        (discordDetails ? "\n" + discordDetails : "");
     if (i.replied) return i.followUp({ content, flags: 64 });
     return i.deferred ? reply(content) : i.reply({ content, flags: 64 });
   }
