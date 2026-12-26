@@ -128,7 +128,9 @@ export const btn = (custom_id, label, style = 2, emoji) => ({
   custom_id,
   label,
   style,
-  ...(emoji ? { emoji: { name: emoji } } : {}),
+  ...(emoji && /^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+$/u.test(emoji)
+    ? { emoji: { name: emoji } }
+    : {}),
 });
 export const select = (
   custom_id,
