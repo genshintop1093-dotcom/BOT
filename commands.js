@@ -154,6 +154,8 @@ export async function route(i) {
     }
     if (["form", "question", "editEvent", "createEvent", "event"].includes(op))
       return await show(ctx, op === "event" ? "createEvent" : op, k);
+    if (["gate", "gateall"].includes(op))
+      return await roles(ctx, op, k, id);
     await i.deferReply({ flags: 64 });
     return queue(g.id, async () => {
       try {
