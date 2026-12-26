@@ -205,7 +205,7 @@ export async function ticket({ i, g, u, c, reply }, op) {
       ? mayReview(i.member, c)
       : can(i.member, c, "tickets")) &&
     (u !== t.author || senior(i.member, c));
-  check(staff || (u === t.author && ["close", "call"].includes(op)));
+  check(staff, "У тебя нет прав для этой кнопки");
   check((op === "open") === (t.status !== "Открыт"), "Статус уже изменился.");
   let note = op;
   if (["give", "add", "remove"].includes(op)) {

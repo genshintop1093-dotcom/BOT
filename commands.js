@@ -221,11 +221,16 @@ export async function route(i) {
         }
         if (op === "submit") return await submit(ctx, k, id);
         if (op === "botMessage") {
-          check(senior(i.member, c));
+          const currentTicket =
+            i.channel?.isThread?.() && get(g.id, "ticket", i.channel.id);
+          check(currentTicket, "Эта кнопка работает только внутри тикета.");
           check(
-            i.channel?.isThread?.() && get(g.id, "ticket", i.channel.id),
-            "Эта кнопка работает только внутри тикета.",
+            currentTicket.kind === "join"
+              ? mayReview(i.member, c)
+              : can(i.member, c, "tickets"),
+            "У тебя нет прав для этой кнопки",
           );
+          check(currentTicket.author !== u || senior(i.member, c), "У тебя нет прав для этой кнопки");
           check(ctx.values[0], "Введите сообщение.");
           await i.channel.send({
             content: ctx.values[0],

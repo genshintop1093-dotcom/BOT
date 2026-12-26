@@ -93,10 +93,11 @@ test("Анкета в одном окне и приватная ветка", asy
   ctx.values = ["Арти", "", "", "", "", ""];
   await assert.rejects(submit(ctx, "join"), /открытое/);
   await assert.rejects(ticket(ctx, "accept"));
-  await ticket(ctx, "close");
-  assert.ok(archived);
+  await assert.rejects(ticket(ctx, "close"), /У тебя нет прав/);
   ctx.i.member = admin;
   ctx.u = admin.id;
+  await ticket(ctx, "close");
+  assert.ok(archived);
   await ticket(ctx, "open");
   assert.equal(archived, false);
   await assert.rejects(ticket(ctx, "accept"), /Участник заявки не найден/);
