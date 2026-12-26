@@ -435,6 +435,8 @@ export function panel({ g, i, c }, s) {
         ),
       ),
     );
+    info.push("Роли с доступом • " + (c.personalVoiceRoles?.map((r) => "<@&" + r + ">").join(" ") || "только создатель"));
+    rows.push(row(btn("rolesList:personalVoiceRoles", "Роли с доступом к личным ГС", 1)));
   }
   if (s === "logs") {
     info.push(
@@ -705,14 +707,15 @@ export async function setup(ctx, op, k, id) {
   }
   if (["choose", "rolesList", "rolepage"].includes(op)) {
     check(
-      ["adminRoles", "main", "reviewRoles", "start"].includes(
+      ["adminRoles", "main", "reviewRoles", "start", "personalVoiceRoles"].includes(
         k,
       ) || String(k || "").startsWith("access_"),
     );
     check(
       root(i.member) ||
         (k === "reviewRoles" && senior(i.member, c)) ||
-        (k === "start" && can(i.member, c, "settings")),
+        (k === "start" && can(i.member, c, "settings")) ||
+        (k === "personalVoiceRoles" && senior(i.member, c)),
     );
     if (op !== "rolepage") return reply(rolePage(g, c, k, Number(id || 0)));
     const visible = i.message.components[0].components[0].options.map(
@@ -749,7 +752,7 @@ export async function setup(ctx, op, k, id) {
     );
     if (
       String(k || "").startsWith("access_") ||
-      ["main", "adminRoles", "reviewRoles"].includes(k)
+      ["main", "adminRoles", "reviewRoles", "personalVoiceRoles"].includes(k)
     )
       check(
         !i.values.some(
@@ -760,7 +763,7 @@ export async function setup(ctx, op, k, id) {
         "Эта роль доступна участникам автоматически.",
       );
     if (
-      ["main", "adminRoles", "reviewRoles"].includes(k) ||
+      ["main", "adminRoles", "reviewRoles", "personalVoiceRoles"].includes(k) ||
       String(k || "").startsWith("access_")
     )
       check(
@@ -856,7 +859,7 @@ export async function setup(ctx, op, k, id) {
       .get(c.post.channel)
       ?.messages.edit(c.post.id, landing(c));
   if (
-    ["main", "adminRoles", "start"].includes(k) ||
+    ["main", "adminRoles", "start", "personalVoiceRoles"].includes(k) ||
     String(k || "").startsWith("access_")
   )
     return reply(

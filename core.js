@@ -61,6 +61,7 @@ export const config = (g) => {
     personalVoiceCreator: "",
     personalVoiceCategory: "",
     personalVoiceType: 2,
+    personalVoiceRoles: [],
     recruitmentOpen: true,
     botMessageChannel: "",
     logsConfirmed: false,

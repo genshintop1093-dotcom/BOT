@@ -130,6 +130,10 @@ on(Events.VoiceStateUpdate, async (oldState, newState) => {
       parent: c.personalVoiceCategory || newState.channel.parentId || undefined,
       permissionOverwrites: [
         { id: g.roles.everyone.id, deny: ["Connect", "ViewChannel"] },
+        ...(c.personalVoiceRoles || []).map((id) => ({
+          id,
+          allow: ["ViewChannel", "Connect", "Speak", "Stream"],
+        })),
         {
           id: newState.member.id,
           allow: [
