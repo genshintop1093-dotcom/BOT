@@ -534,7 +534,7 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
         log(g, "roles", u, r.id, "Повторный выбор без изменения");
         return reply("У тебя уже выбрана роль «" + r.name + "»");
       }
-      if (d.single)
+      if (d.single && !senior(m, c))
         for (const other of d.ids)
           if (other !== r.id && m.roles.cache.has(other)) {
             const old = safe(g, c, other);
