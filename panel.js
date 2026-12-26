@@ -566,6 +566,7 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
       components: [select("pool:" + id, "Роли на выбор", null, 6, 25)],
     });
   }
+  check(d, "Панель ролей не найдена или устарела.");
   check(d.author === u && !d.message);
   if (op === "pool") {
     i.values.forEach((r) => checkAssignable(g, c, i.member, r));
@@ -604,7 +605,9 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
       .map((line) => line.trim())
       .filter(Boolean)
       .slice(0, d.ids.length);
-    d.emojis = lines.map((line) => line.split(/\s*(?:\||—|-)\s*/, 1)[0].trim());
+    d.emojis = lines
+      .map((line) => line.split(/\s*(?:\||—|-)\s*/, 1)[0].trim())
+      .map((emoji) => emoji.replace(/[\uFE0E\uFE0F]/g, ""));
     d.labels = lines.map((line, n) => {
       const parts = line.split(/\s*(?:\||—|-)\s*/);
       return (parts.slice(1).join(" — ").trim() || "Роль " + (n + 1)).slice(0, 80);
