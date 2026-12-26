@@ -527,17 +527,27 @@ export async function roles({ g, i, u, c, reply, values }, op, id, choice) {
     check(d?.message === i.message.id && d.ids.includes(choice));
     const m = await g.members.fetch({ user: u, force: true });
     check(!d.gate || m.roles.cache.has(d.gate), "Нет необходимой роли.");
-    const r = safe(g, c, choice),
-      remove = m.roles.cache.has(r.id);
-    if (remove) await m.roles.remove(r);
-    else {
+    let r;
+    try {
+      r = safe(g, c, choice);
+      if (m.roles.cache.has(r.id)) {
+        log(g, "roles", u, r.id, "Повторный выбор без изменения");
+        return reply("У тебя уже выбрана роль «" + r.name + "»");
+      }
       if (d.single)
         for (const other of d.ids)
-          if (m.roles.cache.has(other)) await m.roles.remove(safe(g, c, other));
+          if (other !== r.id && m.roles.cache.has(other)) {
+            const old = safe(g, c, other);
+            await m.roles.remove(old);
+            log(g, "roles", u, old.id, "Снята при выборе роли " + r.name);
+          }
       await m.roles.add(r);
+    } catch (e) {
+      log(g, "roles", u, choice, "Ошибка выбора роли • " + (e.message || e.code || "Discord"));
+      throw e;
     }
-    log(g, "roles", u, r.id, remove ? "Снята" : "Выдана");
-    return reply((remove ? "Снята • " : "Выдана • ") + r.name);
+    log(g, "roles", u, r.id, "Выдана");
+    return reply("Выдана • " + r.name);
   }
   check(can(i.member, c, "roles"));
   if (op === "roleName") {

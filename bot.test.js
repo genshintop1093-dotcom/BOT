@@ -195,7 +195,7 @@ test("AutoMod, фильтры, пороги и санкции", async () => {
   assert.equal(deleted, 2);
   assert.equal(timeout, 600000);
 });
-test("Панель ролей защищает служебные роли и поддерживает снятие", async () => {
+test("Панель ролей защищает служебные роли и поддерживает взаимоисключение", async () => {
   g.roles = {
     cache: new Map([
       [
@@ -224,7 +224,7 @@ test("Панель ролей защищает служебные роли и п
   await roles(ctx, "pick", "p", "r");
   assert.ok(member.roles.cache.has("r"));
   await roles(ctx, "pick", "p", "r");
-  assert.ok(!member.roles.cache.has("r"));
+  assert.ok(member.roles.cache.has("r"));
   await assert.rejects(
     setup({ ...ctx, i: { member: admin, values: ["r"] } }, "set", "access_mod"),
   );
